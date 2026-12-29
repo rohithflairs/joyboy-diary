@@ -12,6 +12,7 @@ export async function land(win, hold = 750) {
   if (!slot) return;
   const print = slot.querySelector(".print"), H = geometry().H;
   if (print) {
+    await print.querySelector("img").sourceReady;
     const r = print.getBoundingClientRect(), w = print.offsetWidth, h = print.offsetHeight;
     const tilt = parseFloat(print.style.getPropertyValue("--tilt")) || 0;
     fx.style.setProperty("--u", flat.style.getPropertyValue("--u"));

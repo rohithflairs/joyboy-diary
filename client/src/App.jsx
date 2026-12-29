@@ -3,7 +3,7 @@ import Desk from "./components/Desk";
 import Zoom from "./components/Zoom";
 import WriteSlip from "./components/WriteSlip";
 import Hello from "./components/Hello";
-import { prefs, report } from "./storage/apiStorage";
+import { prefs, report } from "./storage/index";
 
 let boot;
 

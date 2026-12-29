@@ -1,7 +1,7 @@
 // Little Wins Artifact. One page, one window: shut book, open diary and everything between are states of it.
 import { $, clamp, lerp, easeInOutCubic, tween, prefs, wait, ui, phone, report } from "./util.js";
 import { book, loadArt, draw, geometry, open, close, onBook, flash, stamp } from "./book.js";
-import { apiStorage } from "../storage/apiStorage.js";
+import { store, isPages } from "../storage/index.js";
 import { backup, restore } from "../storage/backup.js";
 import { pages, setWins, placePages, show, latest, spreadCount } from "./pages.js";
 import { whenIdle, settled, flip, flipTo, turning, onStep, debug as turnDebug } from "./turn.js";
@@ -11,7 +11,7 @@ import { initLook, closeLook } from "./look.js";
 import { hello, finishGreeting, greeting } from "./hello.js";
 
 const bookEl = $("book"), hint = $("hint");
-const app = { store: apiStorage, wins: [] };
+const app = { store, wins: [] };
 ui.modal++; // Hold input until the diary has loaded.
 
 // ---------------------------------------------------------------- the line under the shut book
@@ -371,7 +371,7 @@ initLook({
     input.click();
   },
   count: () => app.wins.length,
-  kept: () => "they go to data/trash.",
+  kept: () => isPages ? "this cannot be undone. back up first." : "they go to data/trash.",
   clearAll(note) {
     manage(note, async () => {
       prefs.set("example", prefs.get("example", "cleared"));
@@ -387,7 +387,7 @@ initLook({
       return "the diary is empty";
     });
   },
-  where: () => "kept in the server’s data folder. back up a copy now and then.",
+  where: () => isPages ? "kept only in this browser. back up a copy now and then." : "kept in the server’s data folder. back up a copy now and then.",
   renamed() { stamp(); },
   recovered() { settle(); },
 });

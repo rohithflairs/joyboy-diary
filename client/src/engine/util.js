@@ -10,7 +10,7 @@ export const frame = () => new Promise((r) => requestAnimationFrame(r));
 export const phone = () => innerWidth < 700;
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export { prefs, report } from "../storage/apiStorage.js";
+export { prefs, report } from "../storage/index.js";
 
 // Run fn(k) with k going 0 to 1 over ms, by elapsed time, so a throttled or hidden window catches up cleanly.
 export function tween(ms, fn) {

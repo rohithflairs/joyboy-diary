@@ -1,4 +1,4 @@
-import { apiStorage as store } from "./apiStorage";
+import { store } from "./index.js";
 
 const dataUrl = (blob) =>
   new Promise((resolve, reject) => {

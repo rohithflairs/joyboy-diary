@@ -47,3 +47,9 @@ npm run test:e2e
 ```
 
 The API tests and browser tests each use isolated temporary data. The browser suite builds the client and uses Chromium. If there is no system Chromium at `/usr/bin/chromium`, run `npx playwright install chromium` first.
+
+## GitHub Pages
+
+Run `npm run build:pages` to generate a standalone static site in `client/pages-dist/`. Publish the contents of that directory at the root of the `gh-pages` branch. In GitHub's Pages settings, select **Deploy from a branch**, **gh-pages**, and **/ (root)**. The build uses relative asset paths so the site can run under `/joyboy-diary/`.
+
+The static build uses IndexedDB for notes, pictures, and settings. No Express server or API credentials are needed. Each browser profile keeps its own diary. Entries are accessible to people using that profile and scripts on the same origin. They do not sync to GitHub or other devices. Clearing site data removes the diary, and deleted entries have no trash folder on Pages. Download a backup before clearing data or switching browsers. Use **Aa → restore** to import wins from the file-backed version.

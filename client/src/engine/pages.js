@@ -51,7 +51,7 @@ function slot(win, index) {
     size(img, win);
     const store = pages.store;
     img.onerror = () => report("Could not load " + win.image + ". Check the diary files.");
-    store.url(win).then(url => { img.src = url; }).catch(error => report(error.message));
+    img.sourceReady = store.url(win).then(url => { img.src = url; }).catch(error => report(error.message));
     print.append(tape, img);
     const cap = make("div", "cap");
     cap.append(date, win.text ? make("span", "note", win.text) : make("span", "add", "+ note"));

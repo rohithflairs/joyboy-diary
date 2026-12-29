@@ -1,3 +1,5 @@
+import { isPages } from "../storage/index.js";
+
 export default function Hello() {
   return (
     <>
@@ -20,8 +22,10 @@ export default function Hello() {
           <div id="hFonts" className="lfonts"></div>
         </div>
         <p id="hWhere">
-          Your wins are saved as files in the server’s data folder. Back up a copy now and then under “Aa” on
-          the page.
+          {isPages
+            ? "Your wins stay in this browser. Clearing site data will erase them."
+            : "Your wins are saved as files in the server’s data folder."}{" "}
+          Back up a copy now and then under “Aa” on the page.
         </p>
         <div id="hGo">
           <button id="hMain" type="button">

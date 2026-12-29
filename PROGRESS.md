@@ -14,3 +14,7 @@
 - The app uses one private, loopback-only server and one file directory. It has no account system or synchronization between open tabs.
 - The optional Electron overlay, tray, and system-wide shortcut remain outside this web port. Ctrl+Alt+W works within the app.
 - See README.md for commands and backup scope. The tests use temporary directories. Phone checks use a narrow Chromium viewport.
+
+## Static hosting
+
+The GitHub Pages target has a separate browser storage adapter and relative asset paths. Storage selection is fixed at build time. The default client still uses the Express JSON API. The browser suite also exercises the static build at the repository subpath.
