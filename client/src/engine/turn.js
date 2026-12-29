@@ -4,7 +4,7 @@
 // dir = +1 turns the right page forward, -1 turns the left page back.
 // The grabbed point on the free edge starts at C = (w, gy) and is now at P. The crease is the
 // perpendicular bisector of CP; the part of the page on C's side has folded over.
-import { $, clamp, ui, phone } from "./util.js";
+import { $, clamp, ui, phone, reduced } from "./util.js";
 import { book, geometry } from "./book.js";
 import { pages, slots, pageEl, stash, tidy, spreadCount, latest } from "./pages.js";
 
@@ -198,6 +198,7 @@ function step(dt) {
 
 function tick(now) {
   if (!T) return;
+  if (reduced() && T.mode === "free") { end(T.over); return; }
   const dt = Math.min(0.033, Math.max(0, (now - T.last) / 1000));
   T.last = now;
   if (step(dt)) { end(T.over); return; }
@@ -273,7 +274,7 @@ function grab(e, m) {                                     // take hold of the pa
 }
 
 flatEl.addEventListener("pointerdown", (e) => {
-  if (book.state !== "open" || e.button !== 0 || ui.modal || e.target.closest?.("#look")) return;
+  if (book.state !== "open" || e.button !== 0 || ui.modal || e.target.closest?.("#look, button")) return;
   const m = metrics(), q = local(e, m);
   if (!inPage(q, m) && !T) return;
   press = { x: e.clientX, y: e.clientY, side: q.x >= m.sx ? 1 : 0, q, target: e.target, drag: false,
@@ -342,6 +343,7 @@ flatEl.addEventListener("pointercancel", lift);
 
 // Hovering a bottom corner peels the real page up under the pointer; leaving puts it back.
 function hover(e) {
+  if (reduced() || e.target.closest?.("button, #look")) return;
   const m = metrics(), q = local(e, m), zone = 0.06 * m.W;
   const near = [0, 1].map((side) => { const c = cornerOf(m, side); return Math.hypot(q.x - c.x, q.y - c.y); });
   if (peelBlocked && near[0] > zone * 1.3 && near[1] > zone * 1.3) peelBlocked = false;

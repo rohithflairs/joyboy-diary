@@ -26,11 +26,12 @@ export const apiStorage = {
     return request("settings", { ...options, keepalive: options.body.length < 12000 });
   },
   list: () => request("wins"),
-  async add({ kind, text = "", blob, createdAt, example }) {
+  async add({ kind, text = "", blob, createdAt, example, side }) {
     const body = new FormData();
     body.set("kind", kind);
     body.set("text", text);
     if (createdAt) body.set("createdAt", createdAt);
+    if (side) body.set("side", side);
     if (example) body.set("example", "true");
     if (blob) {
       const { png } = await toPng(blob);

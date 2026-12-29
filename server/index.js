@@ -5,7 +5,7 @@ import { createStore, problem } from "./store.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { files: 1, fileSize: 25 * 1024 * 1024, fields: 5, fieldSize: 10000 },
+  limits: { files: 1, fileSize: 25 * 1024 * 1024, fields: 5, fieldSize: 400000 },
 });
 
 export function createApp(root) {
@@ -31,6 +31,10 @@ export function createApp(root) {
   );
   app.get("/api/wins", async (req, res) => res.json(await store.list()));
   app.post("/api/wins", upload.single("image"), async (req, res) => {
+    // FormData uses CRLF on the wire. Match textarea and IndexedDB line breaks.
+    if (req.is("multipart/form-data") && typeof req.body?.text === "string") {
+      req.body.text = req.body.text.replaceAll("\r\n", "\n");
+    }
     const win = await store.add(req.body ?? {}, req.file?.buffer);
     res.status(win ? 201 : 200).json(win);
   });
@@ -58,5 +62,5 @@ export function createApp(root) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = process.env.DIARY_DATA_DIR || fileURLToPath(new URL("../data", import.meta.url));
-  createApp(root).listen(3001, "127.0.0.1", () => console.log("Little Wins listening on 127.0.0.1:3001"));
+  createApp(root).listen(3001, "127.0.0.1", () => console.log("Joyboy listening on 127.0.0.1:3001"));
 }

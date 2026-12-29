@@ -29,7 +29,7 @@ const settingsRules = {
   pos: (v) => record(v) && Number.isFinite(v.x) && Number.isFinite(v.y),
   welcomed: (v) => typeof v === "boolean",
   example: (v) => validId(v) || v === "cleared",
-  draft: (v) => v === null || (record(v) && validId(v.id) && string(v.text, 2000)),
+  draft: (v) => v === null || (record(v) && validId(v.id) && string(v.text, 100000)),
 };
 function validateSettings(value) {
   check(record(value), "Expected settings.");
@@ -40,7 +40,7 @@ function validateSettings(value) {
 
 function validateWin(win) {
   check(record(win) && validDate(win.createdAt), "Invalid win date.");
-  check(string(win.text, 2000), "Use at most 2000 characters.");
+  check(string(win.text, 100000), "Use at most 100000 characters.");
   check(
     win.kind === "screenshot" || (win.kind === "note" && win.text.trim()),
     "Expected a note or screenshot.",
@@ -158,8 +158,12 @@ export function createStore(root) {
     return { base, win };
   }
 
-  async function add({ kind, text = "", createdAt = new Date().toISOString(), example }, bytes) {
+  async function add({ kind, text = "", createdAt = new Date().toISOString(), example, side }, bytes) {
     const win = { kind, text, createdAt, image: null };
+    if (side !== undefined) {
+      check(["left", "right"].includes(side), "Invalid page.");
+      win.side = side;
+    }
     validateWin(win);
     check((kind === "screenshot") === Boolean(bytes), "Screenshots require one picture and notes take none.");
     if (bytes) Object.assign(win, dimensions(bytes));

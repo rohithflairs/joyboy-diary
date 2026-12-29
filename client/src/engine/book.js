@@ -39,7 +39,8 @@ function quad(p) {
   return `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`;
 }
 export function stamp() {
-  const name = prefs.get("name", "") || "little wins";
+  const name = prefs.get("name", "") || "Joyboy";
+  el.book.setAttribute("aria-label", "Open " + name + " diary");
   for (const e of [el.stamp, el.stampFlat]) {
     e.textContent = name;
     e.style.fontSize = "62px";
@@ -52,6 +53,7 @@ let shown = -1;
 // decode() can hang while the window is hidden (it is during install), so never wait on it alone.
 async function image(src) {
   const im = new Image();
+  im.alt = "";
   im.draggable = false;
   await new Promise((ok, bad) => { im.onload = ok; im.onerror = () => bad(new Error("missing " + src)); im.src = src; });
   await Promise.race([im.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
@@ -94,12 +96,12 @@ export async function loadArt(color) {
 export function geometry() {
   const w = innerWidth, h = innerHeight, O = book.meta.open, C = book.meta.cover;
   const mid = (b) => b.x + b.w / 2;
-  let H = Math.min(h * 1.05, (w * 0.94) / 0.74 / 1.5), W = 1.5 * H, oL = (w - W) / 2;
+  let H = Math.min((h - 72) * 1.075, (w * 0.94) / 0.74 / 1.5), W = 1.5 * H, oL = (w - W) / 2;
   if (phone()) {                                               // one page fills the width; the book slides under the window
-    W = Math.min((w * 0.93) / O.rightPage.w, (1.5 * h) / 0.84); H = W / 1.5;
+    W = Math.min((w * 0.93) / O.rightPage.w, (1.5 * Math.max(100, h - 136)) / 0.84); H = W / 1.5;
     oL = w / 2 - lerp(mid(O.leftPage), mid(O.rightPage), book.pan) * W;
   }
-  const oT = (h - H) / 2;
+  const oT = (h - H) / 2 + (phone() ? 12 : 38);
   const gx = O.leftPage.x + O.leftPage.w;
   const dx = (gx - 0.007 - C.closed.x) * W;                    // shut-cover image, its spine on the gutter (over the ribbon)
   const slide0 = w / 2 - (oL + dx + mid(C.closed) * W);        // ...then slid so the shut book is centred

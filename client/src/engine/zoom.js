@@ -7,7 +7,7 @@ import { whenIdle } from "./turn.js";
 const root = $("zoom"), dim = $("zDim"), card = $("zCard"), img = $("zImg"), note = $("zNote"), field = $("zField"),
       count = $("zCount"), del = $("zDel"), sure = $("zSure"), day = $("zDate");
 const pad = (n) => String(n).padStart(2, "0");
-const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const ymd = (d) => `${String(d.getFullYear()).padStart(4,"0")}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 let Z = null, api = null;
 
 export function initZoom(a) { api = a; }
@@ -17,7 +17,7 @@ function pose(q) {                      // q 1 = lying in its slot, 0 = held up 
   const z = Z;
   card.style.transform = `translate(${(z.from.x - z.to.x) * q}px, ${(z.from.y - z.to.y) * q}px) scale(${lerp(1, z.k, q)}) rotate(${z.tilt * q}deg)`;
   const shown = clamp(1 - q);
-  dim.style.opacity = 0.62 * shown;
+  dim.style.opacity = 0.84 * shown;
   note.style.opacity = shown;
   if (!z.shot) card.style.opacity = clamp((1 - q) / 0.25);
 }
@@ -37,30 +37,33 @@ function start(id, draft) {
   let W, H, s;
   if (shot) {
     const pic = src.querySelector("img"), nw = win.width || pic.naturalWidth || sw, nh = win.height || pic.naturalHeight || sh;
-    const k = Math.min((innerWidth * 0.86) / nw, (innerHeight * 0.72) / nh, 1.6);
-    s = (nw * k) / pic.offsetWidth;
+    const k = Math.min((innerWidth * 0.82) / nw, (innerHeight * 0.55) / nh, 1.6);
+    s = Math.min((nw * k) / Math.max(1,pic.offsetWidth),innerWidth * 0.9 / sw,innerHeight * 0.58 / sh);
     W = sw * s; H = sh * s;
-    img.src = pic.src; img.hidden = false;
+    if(pic.src) img.src = pic.src;
+    else pic.sourceReady.then(() => { if(Z?.win === win && pic.src) img.src = pic.src; });
+    img.hidden = false;
     card.style.padding = parseFloat(getComputedStyle(src).paddingLeft) * s + "px";
     note.prepend(field);
   } else {
-    W = Math.min(innerWidth * 0.62, 560); H = Math.min(innerHeight * 0.46, 300); s = W / sw;
+    W = Math.min(innerWidth * 0.9, 680); H = Math.min(innerHeight * 0.57, 620); s = W / sw;
     img.hidden = true; card.style.padding = "";
     card.append(field);
   }
   card.classList.toggle("text", !shot);
-  const to = { x: innerWidth / 2, y: innerHeight / 2 - (shot ? 44 : 0) };
-  Z = { win, src, shot, from: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, to, k: 1 / s,
+  const to = { x: innerWidth / 2, y: innerHeight / 2 - (shot ? 72 : 24) };
+  Z = { win, src, shot, from: { x: r.left + r.width / 2, y: clamp(r.top + r.height / 2,0,innerHeight) }, to, k: 1 / s,
         tilt: shot ? parseFloat(src.style.getPropertyValue("--tilt")) || 0 : 0, closing: false };
   Object.assign(card.style, { width: W + "px", height: H + "px", left: to.x - W / 2 + "px", top: to.y - H / 2 + "px", opacity: 1 });
-  Object.assign(note.style, { top: to.y + H / 2 + 14 + "px", width: Math.max(260, Math.min(W, 560)) + "px" });
-  field.maxLength = shot ? 280 : Math.max(280, win.text.length);
+  Object.assign(note.style, { top: to.y + H / 2 + 14 + "px", width: Math.min(innerWidth * 0.94, 560) + "px" });
+  field.maxLength = 100000;
   field.placeholder = shot ? "add a note" : "";
   field.value = draft ?? win.text;
-  day.value = ymd(new Date(win.createdAt)); day.max = ymd(new Date());
+  day.value = ymd(new Date(win.createdAt)); day.max = day.value > ymd(new Date()) ? day.value : ymd(new Date());
   sure.hidden = true; del.hidden = false;
   tally();
   ui.modal++;
+  $("desk").inert = $("dayNav").inert = $("sideNav").inert = true;
   root.hidden = false;
   src.style.visibility = "hidden";
   pose(1);
@@ -69,7 +72,7 @@ function start(id, draft) {
   field.setSelectionRange(field.value.length, field.value.length);
 }
 
-function tally() { count.textContent = field.value.length > 200 ? `${field.value.length} / ${field.maxLength}` : ""; }
+function tally() { count.textContent = field.value.length > 99000 ? `${field.value.length} / ${field.maxLength}` : ""; }
 
 async function shut(save) {
   if (!Z || Z.closing) return;
@@ -97,10 +100,13 @@ async function shut(save) {
   field.blur(); day.blur();
   await tween(320, (k) => pose(easeInOutCubic(k)));
   z.src.style.visibility = "";
+  $("desk").inert = $("dayNav").inert = $("sideNav").inert = false;
   root.hidden = true;
   img.removeAttribute("src");
   Z = null; ui.modal--;
   if (when) api.redated(z.win);
+  else if(z.src.tabIndex >= 0) z.src.focus({preventScroll:true});
+  else z.src.closest(".page").querySelector(".expand")?.focus({preventScroll:true});
 }
 
 async function persist(action) {
@@ -129,6 +135,7 @@ async function tear() {
     card.style.transform = `translate(${-30 * e}px, ${innerHeight * 0.5 * e}px) rotate(${-14 * e}deg)`;
     card.style.opacity = 1 - e; dim.style.opacity = 0.62 * (1 - k); note.style.opacity = 1 - k;
   });
+  $("desk").inert = $("dayNav").inert = $("sideNav").inert = false;
   root.hidden = true;
   img.removeAttribute("src");
   Z = null; ui.modal--;
@@ -137,10 +144,11 @@ async function tear() {
 
 field.addEventListener("input", () => { tally(); if (Z) prefs.set("draft", { id: Z.win.id, text: field.value }); });
 field.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); shut(true); }
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); shut(true); }
 });
 day.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); shut(true); } });
 addEventListener("keydown", (e) => { if (Z && e.key === "Escape") { e.preventDefault(); shut(false); } }, true);
+$("zSave").onclick = () => shut(true);
 dim.addEventListener("click", () => shut(true));
 del.addEventListener("click", () => { del.hidden = true; sure.hidden = false; });
 $("zNo").addEventListener("click", () => { del.hidden = false; sure.hidden = true; });

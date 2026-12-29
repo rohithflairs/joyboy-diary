@@ -84,6 +84,7 @@ test("failed writes retain text, draft survives reload, edit and tear out", asyn
   const [first] = await wins();
   expect(first.text).toBe("First working build");
   expect(first.createdAt).toMatch(/^2020-06-07/);
+  await expect(page.locator("#jumpDate")).toHaveValue("2020-06-07");
   await page.click("#slotL .written");
   await page.click("#zDel");
   await page.click("#zYes");
@@ -114,7 +115,7 @@ test("backups distinguish different pictures with identical date and caption", a
     await (await pick).setFiles(file);
   }
   await restore();
-  await expect(page.locator(".lstatus")).toHaveText("restored 1 wins");
+  await expect(page.locator(".lstatus")).toHaveText("Restored 1 entry");
   expect(await wins()).toHaveLength(2);
   await page.getByText("clear all…").click();
   await page.getByText("yes, clear it").click();
@@ -147,7 +148,9 @@ test("picture picker uses filename dates, scales pictures and supports caption e
   await page.getByText("add pictures…").click();
   const png = PNG.sync.write(new PNG({ width: 3000, height: 600 }));
   await (await chooser).setFiles([{ name: "my win 2021-01-05.png", mimeType: "image/png", buffer: png }]);
-  await expect(page.locator("#slotL .print")).toHaveCount(2);
+  await expect(page.locator("#slotL .page")).toHaveAttribute("data-date", "2021-01-05");
+  await expect(page.locator("#slotL .print")).toHaveCount(1);
+  expect(await wins()).toHaveLength(2);
   await expect(page.locator("#flat")).not.toHaveAttribute("aria-busy", "true");
   const [first] = await wins();
   expect(first.createdAt).toContain("2021-01-05");
@@ -174,4 +177,71 @@ test("paste opens the shut book, keyboard editing cancels and desk click closes"
   expect((await wins())[1].text).toBe("A nice surprise");
   await page.mouse.click(30, 200);
   await expect(page.locator("body")).toHaveClass(/is-shut/);
+});
+
+test("a date owns both pages, keeps photos on the chosen day and expands only the overflowing page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  const date = page.locator("#jumpDate");
+  await date.fill("2024-02-29");
+  await expect(page.locator("#slotR .page")).toHaveAttribute("data-date", "2024-02-29");
+  await page.click("#slotL .emptyPrompt");
+  await page.fill("#wField", "A leap day");
+  await page.click("#wSave");
+  await expect(page.locator("#slotL .written")).toHaveText("A leap day");
+  const idle = () => expect(page.locator("#flat")).not.toHaveAttribute("aria-busy", "true");
+  await idle();
+  const upload = page.waitForEvent("filechooser");
+  await page.click("#slotR .photo");
+  await (
+    await upload
+  ).setFiles({
+    name: "2020-01-01.png",
+    mimeType: "image/png",
+    buffer: await readFile("client/public/art/example.png"),
+  });
+  await expect(page.locator("#slotR .print img")).toBeVisible();
+  await idle();
+  await expect(page.locator("#slotR .expand")).toBeHidden();
+  const words = "My long entry.\n\n".repeat(180) + "The last sentence.";
+  await page.click("#slotR .plus");
+  await page.fill("#wField", words);
+  await page.click("#wSave");
+  await expect(page.locator("#slotR .expand")).toBeVisible();
+  await idle();
+  await expect(page.locator("#slotL .expand")).toBeHidden();
+  await page.click("#slotR .expand");
+  const reader = page.locator("#reader");
+  await expect(reader).toBeVisible();
+  await expect(reader.locator(".slot")).toHaveCount(2);
+  await expect(reader.locator("img")).toBeVisible();
+  expect(await reader.locator(".written").textContent()).toEqual(words);
+  await reader.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  expect(await reader.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  await expect(page.locator("#exitReader")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(reader).toBeHidden();
+  await page.click("#nextDay");
+  await expect(date).toHaveValue("2024-03-01");
+  await expect(page.locator("#slotL .slot, #slotR .slot")).toHaveCount(0);
+  await page.keyboard.press("ArrowLeft");
+  await expect(date).toHaveValue("2024-02-29");
+  await expect(page.locator("#slotL .written")).toHaveText("A leap day");
+  await page.click("#slotR .expand");
+  await reader.locator(".entryEdit").last().click();
+  await expect(page.locator("#zField")).toHaveValue(words);
+  await page.fill("#zField", "Short again");
+  await page.click("#zSave");
+  await expect(page.locator("#slotR .expand")).toBeHidden();
+  await page.reload();
+  await page.click("#book");
+  await expect(date).toBeVisible();
+  await date.fill("2024-02-29");
+  await expect(page.locator("#slotR .written")).toHaveText("Short again");
+  await expect(page.locator("#slotR .print")).toBeVisible();
+  await expect(page.locator("#slotL .written")).toHaveText("A leap day");
 });

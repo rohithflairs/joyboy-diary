@@ -48,12 +48,13 @@ export const browserStorage = {
     });
   },
   list: () => db.getAllFromIndex("wins", "date"),
-  async add({ kind, text = "", createdAt = new Date().toISOString(), blob, example }) {
+  async add({ kind, text = "", createdAt = new Date().toISOString(), blob, example, side }) {
     if (
       !["note", "screenshot"].includes(kind) ||
       (kind === "screenshot") !== Boolean(blob) ||
       typeof text !== "string" ||
-      text.length > 2000 ||
+      text.length > 100000 ||
+      (side !== undefined && !["left", "right"].includes(side)) ||
       (!blob && !text.trim()) ||
       new Date(createdAt).toISOString() !== createdAt
     ) {
@@ -62,6 +63,7 @@ export const browserStorage = {
     const picture = blob ? await toPng(blob) : null;
     const id = crypto.randomUUID();
     const win = { id, kind, text, createdAt, image: null };
+    if (side) win.side = side;
     if (picture) {
       win.image = id + ".png";
       win.width = picture.width;
@@ -83,7 +85,7 @@ export const browserStorage = {
   async update(win, patch) {
     const saved = await write("wins", async ({ store }) => {
       const previous = await store.get(win.id);
-      if (!previous) throw new Error("This win was removed. Reload your diary.");
+      if (!previous) throw new Error("This entry was removed. Reload your diary.");
       const changed = { ...previous, ...patch };
       await store.put(changed);
       return changed;

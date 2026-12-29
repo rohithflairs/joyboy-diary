@@ -1,7 +1,7 @@
 export default function Zoom() {
   return (
     <>
-      <div id="zoom" className="hit" hidden>
+      <div id="zoom" role="dialog" aria-modal="true" aria-label="Edit entry" className="hit" hidden>
         <div id="zDim"></div>
         <div id="zCard">
           <img id="zImg" alt="" draggable="false" />
@@ -10,18 +10,21 @@ export default function Zoom() {
           <textarea
             id="zField"
             rows="2"
-            maxLength="280"
+            maxLength="100000"
             placeholder="add a note"
             aria-label="Note"
           ></textarea>
           <div id="zBar">
-            <input id="zDate" type="date" aria-label="Day of this win" />
+            <input id="zDate" type="date" aria-label="Day of this entry" />
             <span id="zCount"></span>
+            <button id="zSave" type="button">
+              Save
+            </button>
             <button id="zDel" type="button">
               tear it out
             </button>
             <span id="zSure" hidden>
-              remove this win?{" "}
+              Remove entry?{" "}
               <button id="zYes" type="button">
                 yes
               </button>{" "}

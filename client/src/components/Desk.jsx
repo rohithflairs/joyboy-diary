@@ -18,8 +18,8 @@ export default function Desk() {
             id="tailHit"
             tabIndex={0}
             role="button"
-            aria-label="Turn to the latest page"
-            title="latest page"
+            aria-label="Return to today"
+            title="Today"
           ></div>
           <div id="ribR"></div>
           <div id="tailShut"></div>

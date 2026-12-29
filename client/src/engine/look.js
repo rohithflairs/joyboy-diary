@@ -1,6 +1,7 @@
 // Look settings, written on the page: a small "Aa" in the top corner of the right page (or right-click)
 // opens a slip of paper with the cover colour, the page ruling, the writing, and backing up.
 import { $, prefs, ui, report } from "./util.js";
+import { icon } from "./icons.js";
 import { book, loadArt } from "./book.js";
 import { placePages } from "./pages.js";
 import { whenIdle } from "./turn.js";
@@ -16,7 +17,7 @@ export const coverHex = () => COVERS[book.color] || COVERS.black;
 
 function installed(name) {              // measured against two fallbacks: a missing font matches both
   if (name === "Mansalva") return true; // bundled locally
-  const g = document.createElement("canvas").getContext("2d"), text = "little wins mmmwwwlli 0123";
+  const g = document.createElement("canvas").getContext("2d"), text = "Joyboy mmmwwwlli 0123";
   return ["monospace", "serif"].some((base) => {
     g.font = `40px ${base}`; const a = g.measureText(text).width;
     g.font = `40px "${name}", ${base}`; return Math.abs(g.measureText(text).width - a) > 0.5;
@@ -92,10 +93,11 @@ export function markLook() {
   for (const b of panel.querySelectorAll("[data-cover]")) b.classList.toggle("on", b.dataset.cover === book.color);
   for (const b of panel.querySelectorAll("button[data-rule]")) b.classList.toggle("on", b.dataset.rule === prefs.get("rule", "dots"));
   for (const b of panel.querySelectorAll("[data-hand]")) b.classList.toggle("on", b.dataset.hand === prefs.get("hand", "Mansalva"));
+  for (const b of panel.querySelectorAll("button[data-hand], button[data-rule], button[data-cover]")) b.setAttribute("aria-pressed", b.classList.contains("on"));
 }
 
 export async function coverButtons() {
-  return (await covers()).map((c) => { const b = make("button", "swatch"); b.dataset.cover = c; b.title = c; b.style.background = COVERS[c]; b.onclick = () => setCover(c); return b; });
+  return (await covers()).map((c) => { const b = make("button", "swatch"); b.dataset.cover = c; b.title = c; b.setAttribute("aria-label", c + " cover"); b.style.background = COVERS[c]; b.onclick = () => setCover(c); return b; });
 }
 export function fontButtons(rebuild) {
   const list = FONTS.filter(installed).map((f) => [f, f.toLowerCase()]);
@@ -111,14 +113,14 @@ async function build() {
   const cs = await coverButtons();
   const rs = RULES.map((r) => { const b = make("button", "lopt", r); b.dataset.rule = r; b.onclick = () => { prefs.set("rule", r); applyLook(); mark(); }; return b; });
   const fs = fontButtons(build);
-  const nm = make("input", "lname"); nm.maxLength = 28; nm.placeholder = "little wins"; nm.value = prefs.get("name", "");
+  const nm = make("input", "lname"); nm.maxLength = 28; nm.placeholder = "Joyboy"; nm.value = prefs.get("name", "");
   nm.setAttribute("aria-label","Diary name");
   nm.onchange = () => { prefs.set("name", nm.value.trim()); api.renamed(); };
   const keep = [make("button", "lopt", "add pictures\u2026"), make("button", "lopt", "back up"), make("button", "lopt", "restore")];
   keep[0].onclick = () => api.pickPictures();
   keep[1].onclick = () => api.backup(note);
   keep[2].onclick = () => api.restore(note);
-  const write = make("button", "lopt", "write a win");
+  const write = make("button", "lopt", "write an entry");
   write.onclick = api.writeWin;
   keep.splice(1, 0, write);
   const clear = make("button", "lopt", "clear all\u2026"); keep.push(clear);
@@ -126,14 +128,22 @@ async function build() {
     const n = api.count();
     if (!n) return note("there is nothing to clear");
     const yes = make("button", "lopt lyes", "yes, clear it"), no = make("button", "lopt lyes", "no");
-    status.replaceChildren(make("span", "lask", `remove all ${n} ${n === 1 ? "win" : "wins"}? ${api.kept()}`), yes, no);
+    status.replaceChildren(make("span", "lask", `remove all ${n} ${n === 1 ? "entry" : "entries"}? ${api.kept()}`), yes, no);
     panel.scrollTop = panel.scrollHeight;
     no.onclick = () => note(api.where());
     yes.onclick = async () => { note("clearing\u2026"); api.clearAll(note); };
   };
   status = make("div", "lstatus", api.where());
-  panel.replaceChildren(row("name", [nm]), row("cover", cs, "mid"), row("pages", rs), row("writing", fs, "fonts"),
-                        row("wins", keep, "sect first"), status);
+  status.setAttribute("role","status");
+  const dismiss = make("button");
+  dismiss.id = "closeLook";
+  dismiss.setAttribute("aria-label","Close settings");
+  dismiss.append(icon("X"));
+  dismiss.onclick = () => closeLook(true);
+  const title = make("div","lookTitle","Diary settings");
+  title.append(dismiss);
+  panel.replaceChildren(title,row("name", [nm]), row("cover", cs, "mid"), row("pages", rs), row("writing", fs, "fonts"),
+                        row("entries", keep, "sect first"), status);
   mark();
 }
 
@@ -144,14 +154,22 @@ export async function openLook() {
   panel.style.right = ((1 - R.x - R.w) * 100 + 1.6).toFixed(2) + "%";
   panel.style.top = (R.y * 100 + 7).toFixed(2) + "%";
   panel.hidden = false;
+  panel.scrollTop = 0;
+  $("closeLook").focus({preventScroll:true});
 }
-export function closeLook() { panel.hidden = true; }
+export function closeLook(restoreFocus = false) {
+  panel.hidden = true;
+  if (restoreFocus) $("slotR").querySelector(".aa")?.focus({preventScroll:true});
+}
 export const lookOpen = () => !panel.hidden;
 
 export function initLook(a) {
   api = a;
   applyLook();
   loadOwn().then(loaded => { if (loaded) api.renamed(); });
+  flat.addEventListener("click", e => {
+    if(e.target.closest(".aa")) panel.hidden ? openLook() : closeLook();
+  });
   flat.addEventListener("lwa-press", (e) => {
     const t = e.detail.target;
     if (t instanceof Element && t.closest(".aa")) openLook(); else closeLook();

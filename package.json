@@ -1,5 +1,5 @@
 {
-  "name": "little-wins",
+  "name": "joyboy",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -12,12 +12,16 @@
     "start": "node server/index.js",
     "test": "node --test tests/*.test.js",
     "test:e2e": "npm run build && npm run build:pages && playwright test",
-    "build:pages": "vite build --mode pages --base ./ --outDir pages-dist"
+    "build:pages": "vite build --mode pages --base ./ --outDir pages-dist",
+    "qa:visual": "npm run build && node tests/visual.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.1",
+    "@fontsource-variable/fraunces": "^6.0.2",
     "@fontsource/mansalva": "^6.0.1",
     "express": "^5.3.0",
     "idb": "^8.0.4",
+    "lucide": "^1.96.0",
     "multer": "^2.5.0",
     "pngjs": "^7.0.0",
     "react": "^19.3.1",

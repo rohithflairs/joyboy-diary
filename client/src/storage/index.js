@@ -7,6 +7,7 @@ export const isPages = import.meta.env.MODE === "pages";
 export const store = isPages ? browserStorage : apiStorage;
 
 export function report(message) {
+  document.getElementById("loading").hidden = true;
   document.getElementById("message").textContent = message;
   document.getElementById("notice").hidden = false;
 }

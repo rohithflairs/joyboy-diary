@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { createApp } from "../server/index.js";
 
 export async function diary() {
-  const root = await mkdtemp(join(tmpdir(), "little-wins-"));
+  const root = await mkdtemp(join(tmpdir(), "joyboy-"));
   const server = createApp(root).listen(0, "127.0.0.1");
   await once(server, "listening");
   const url = "http://127.0.0.1:" + server.address().port;

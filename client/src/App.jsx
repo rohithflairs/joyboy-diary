@@ -1,3 +1,4 @@
+import DiaryTools from "./components/DiaryTools";
 import { memo, useEffect } from "react";
 import Desk from "./components/Desk";
 import Zoom from "./components/Zoom";
@@ -21,6 +22,7 @@ export default memo(function App() {
   return (
     <>
       <Desk />
+      <DiaryTools />
       <Zoom />
       <WriteSlip />
       <Hello />

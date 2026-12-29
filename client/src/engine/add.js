@@ -11,6 +11,7 @@ export async function land(win, hold = 750) {
   const slot = slotFor(win.id);
   if (!slot) return;
   const print = slot.querySelector(".print"), H = geometry().H;
+  if (slot.offsetTop >= slot.closest(".pageContent").clientHeight) { slot.classList.remove("pending"); bump(); return; }
   if (print) {
     await print.querySelector("img").sourceReady;
     const r = print.getBoundingClientRect(), w = print.offsetWidth, h = print.offsetHeight;

@@ -1,13 +1,14 @@
-// Little Wins Artifact. One page, one window: shut book, open diary and everything between are states of it.
+// Joyboy Artifact. One page, one window: shut book, open diary and everything between are states of it.
 import { $, clamp, lerp, easeInOutCubic, tween, prefs, wait, ui, phone, report } from "./util.js";
 import { book, loadArt, draw, geometry, open, close, onBook, flash, stamp } from "./book.js";
 import { store, isPages } from "../storage/index.js";
 import { backup, restore } from "../storage/backup.js";
-import { pages, setWins, placePages, show, latest, spreadCount } from "./pages.js";
+import { pages, setWins, placePages, show, latest, spreadCount, pageOf, sideName, renderReader, syncNavigation } from "./pages.js";
 import { whenIdle, settled, flip, flipTo, turning, onStep, debug as turnDebug } from "./turn.js";
 import { initZoom, openZoom } from "./zoom.js";
+import { dayIndex, spreadOf, onDay, label } from "./calendar.js";
 import { land } from "./add.js";
-import { initLook, closeLook } from "./look.js";
+import { initLook, closeLook, lookOpen } from "./look.js";
 import { hello, finishGreeting, greeting } from "./hello.js";
 
 const bookEl = $("book"), hint = $("hint");
@@ -25,20 +26,21 @@ function say(text, ms = 4000) {
 const cardHeight = () => $("hello").scrollHeight || innerHeight * 0.5;
 function restSize() {
   if (phone() && greeting()) return Math.round(clamp(Math.min(innerWidth * 0.86, (innerHeight - cardHeight() - 20) / 0.9), 130, 360));   // above the hello card, in the room it leaves
-  const room = greeting() ? innerWidth / 2 - 50 : innerWidth * 0.9;
+  const room = greeting() ? innerWidth / 2 - 30 : innerWidth * 0.9;
   return Math.round(clamp(Math.min(room, innerHeight * 0.9), 180, 600));
 }
 function restingPlace() {
   const S = book.size;
   if (greeting() && phone())                          // the diary and the card under it, centred together
     return { x: (innerWidth - S) / 2, y: Math.max(0, (innerHeight - 0.9 * S - cardHeight()) / 2) - 0.08 * S };
-  if (greeting()) return { x: Math.max(10, innerWidth / 2 - S - 30), y: (innerHeight - S) / 2 - 10 };   // the hello card is beside it
+  if (greeting()) return { x: Math.max(10, innerWidth / 2 - S - 10), y: (innerHeight - S) / 2 - 10 };   // the hello card is beside it
   return { x: (innerWidth - S) / 2, y: (innerHeight - S) / 2 - 10 };
 }
 function settle() {
   if (book.state === "shut") { book.size = restSize(); book.rest = restingPlace(); }
   document.documentElement.style.setProperty("--hello-top", Math.round(book.rest.y + book.size * 0.98) + "px");
   place();
+  syncNavigation();
 }
 function place() {
   draw();
@@ -63,12 +65,9 @@ let panRun = 0, panAim = null;                        // panAim: where a slide i
 function panTo(v, ms = 420) {
   const from = book.pan, id = ++panRun;
   panAim = v;
-  if (!phone() || from === v) { book.pan = v; return Promise.resolve(); }
-  return tween(ms, (k) => { if (id === panRun) { book.pan = lerp(from, v, easeInOutCubic(k)); draw(); } });
+  if (!phone() || from === v) { book.pan = v; syncNavigation(); return Promise.resolve(); }
+  return tween(ms, (k) => { if (id === panRun) { book.pan = lerp(from, v, easeInOutCubic(k)); draw(); } }).then(syncNavigation);
 }
-const pageOf = (w) => (Math.max(0, app.wins.indexOf(w)) % 4 < 2 ? 0 : 1);
-// The page with the next free place on a spread (or its last win, if it is full).
-const pageFor = (spread) => (clamp(app.wins.length - spread * 4, 0, 4) < 2 ? 0 : 1);
 // A swipe or an edge tap: to the other page of this spread, or a real turn to the next one.
 // Turning back from the very first page shuts the cover.
 onStep((dir) => {
@@ -87,10 +86,13 @@ async function openDiary() {
   if (book.state !== "shut" || ui.modal) return;
   finishGreeting();
   show(latest());
-  book.pan = panAim = pageFor(pages.spread);
+  book.pan = panAim = 0;
+  syncNavigation();
   const hovered = bookEl.classList.contains("hover");
   bookEl.classList.remove("hover");
   await open({ hovered });
+  syncNavigation();
+  $("closeDiary").focus({preventScroll:true});
 }
 async function closeDiary() {
   if (book.state !== "open" || ui.modal) return;
@@ -98,9 +100,14 @@ async function closeDiary() {
   await settled();                                    // a page in the air lands first
   if (!(await close())) return;
   settle();
+  bookEl.focus({preventScroll:true});
 }
-addEventListener("keydown", (e) => { if (e.key === "Escape" && !ui.modal) closeDiary(); });
-bookEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && book.state === "shut") { e.preventDefault(); openDiary(); } });
+addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.key !== "Escape" || ui.modal) return;
+  if (lookOpen()) closeLook(true);
+  else closeDiary();
+});
+bookEl.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && book.state === "shut") { e.preventDefault(); openDiary(); } });
 // A click on the desk closes the book, but only a plain click that both starts and ends clear of it:
 // a page dragged past the edge, or a corner clicked a hair outside, does not count.
 const clearOfBook = (x, y) => {
@@ -130,7 +137,7 @@ $("flat").addEventListener("keydown", e => {
 $("tailHit").addEventListener("click", (e) => {
   e.stopPropagation();
   if (book.state !== "open" || ui.modal) return;
-  whenIdle(() => { flipTo(latest()); panTo(pageFor(latest()), 620); });
+  whenIdle(() => { flipTo(latest()); panTo(0, 620); });
 });
 
 // ---------------------------------------------------------------- the shut book: click to open
@@ -149,7 +156,53 @@ bookEl.addEventListener("pointerup", e => {
 // ---------------------------------------------------------------- adding a win: drop, paste, write
 let chain = Promise.resolve();
 const byDate = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0);
-const spreadOf = (w) => Math.floor(Math.max(0, app.wins.indexOf(w)) / 4);
+const currentSpread = () => book.state === "shut" ? latest() : pages.spread;
+const visibleSide = () => phone() && book.state !== "shut" ? Math.round(book.pan) : 0;
+
+function jump(index) {
+  if (ui.modal || book.state !== "open" || !Number.isInteger(index) || index < 0 || index >= spreadCount()) return;
+  closeLook();
+  whenIdle(() => { flipTo(index); panTo(0, 620); });
+}
+$("closeDiary").onclick = closeDiary;
+$("today").onclick = () => jump(latest());
+$("previousDay").onclick = () => jump(pages.spread - 1);
+$("nextDay").onclick = () => jump(pages.spread + 1);
+$("jumpDate").onchange = e => {
+  if(e.target.value && e.target.validity.valid) jump(dayIndex(e.target.value));
+  else syncNavigation();
+};
+["leftPage","rightPage"].forEach((id, side) => {
+  $(id).onclick = () => {
+    if (ui.modal) return;
+    closeLook();
+    whenIdle(() => panTo(side));
+  };
+});
+
+const reader = $("reader");
+function expandPage(side) {
+  if(ui.modal) return;
+  closeLook();
+  renderReader(side);
+  ui.modal++;
+  reader.showModal();
+  reader.scrollTop = 0;
+}
+reader.addEventListener("close", () => {
+  ui.modal--;
+  $("readerBody").replaceChildren();
+});
+$("exitReader").onclick = () => reader.close();
+function readerEdit(e) {
+  const slot = e.target.closest(".entryEdit")?.closest(".slot");
+  if (!slot) return;
+  reader.addEventListener("close", () => openZoom(slot.dataset.id), {once:true});
+  reader.close();
+}
+$("readerBody").onclick = readerEdit;
+
+
 // When a picture is from. A date in the file's name wins ("Screenshot 2026-11-23 at 4.58.30 PM.png", or any
 // name with 2026-11-23 in it), then the file's own date; one made just now is simply dated now.
 function taken(file) {
@@ -169,7 +222,7 @@ async function keep(entry, how = "show", onSaved) {
     w = await app.store.add(entry);
   } catch (error) {
     flash("shake");
-    report("Could not keep that win. " + error.message);
+    report("Could not save this entry. " + error.message);
     return;
   }
   onSaved?.();
@@ -177,19 +230,19 @@ async function keep(entry, how = "show", onSaved) {
   app.wins.sort(byDate);
   if (how === "quiet") return;
   chain = chain.then(() => showAdd(w, how === "quick")).catch(error => {
-    report("Saved, but could not show the win. " + error.message);
+    report("Saved, but could not show the entry. " + error.message);
   });
   await chain;
 }
 // Several pictures at once all go in, in order. The last few are taped in one after another; a long run before them is not played out.
-async function addPictures(files) {
+async function addPictures(files, side = visibleSide(), spread = currentSpread(), explicit = false) {
   const now = new Date().toISOString();
-  const list = [...files].map((f) => ({ f, at: taken(f) })).sort((a, b) => ((a.at || now) < (b.at || now) ? -1 : (a.at || now) > (b.at || now) ? 1 : 0));
+  const list = [...files].map((f) => ({ f, at: explicit || spread !== latest() ? onDay(spread) : taken(f) })).sort((a, b) => ((a.at || now) < (b.at || now) ? -1 : (a.at || now) > (b.at || now) ? 1 : 0));
   const shown = 4, from = list.length - shown, before = app.wins.length;
   for (let i = 0; i < list.length; i++) {
     if (from > 0) say(`taping in ${i + 1} of ${list.length}\u2026`, 0);
 
-    await keep({ kind: "screenshot", text: "", blob: list[i].f, createdAt: list[i].at }, i < from ? "quiet" : i < list.length - 1 ? "quick" : "show");
+    await keep({ kind: "screenshot", text: "", blob: list[i].f, side: sideName(side), createdAt: list[i].at }, i < from ? "quiet" : i < list.length - 1 ? "quick" : "show");
   }
   say("");
   const got = app.wins.length - before;
@@ -198,20 +251,33 @@ async function addPictures(files) {
     say(`${list.length - got} of those ${list.length} pictures could not be kept`, 8000);
   }
 }
-function addWin(data) {
+function addWin(data, side = visibleSide()) {
   const files = [...(data.files || [])].filter((f) => f.type.startsWith("image/"));
   const text = files.length ? "" : (data.getData("text/plain") || "").trim();
   if (!files.length && !text) { flash("shake"); return; }
-  return files.length ? addPictures(files) : keep({ kind: "note", text: text.slice(0, 2000) });
+  if(text.length > 100000) return report("Paste up to 100,000 characters at a time.");
+  return files.length ? addPictures(files,side) : keep({ kind: "note", text, side:sideName(side), createdAt:onDay(currentSpread()) });
 }
-$("flat").addEventListener("lwa-press", (e) => {      // the pencilled frame on the next free place
-  const t = e.detail.target;
-  if (t instanceof Element && !ui.modal && t.closest(".slot.next .plus")) writeWin();
+$("flat").addEventListener("click", e => {
+  const button = e.target.closest(".page button");
+  if (!button || ui.modal || book.state !== "open") return;
+  const side = button.closest(".page").classList.contains("right") ? 1 : 0;
+  if(button.matches(".aa")) return;
+  closeLook();
+  whenIdle(() => {
+    if(button.matches(".plus, .emptyPrompt")) writeWin(side);
+    if(button.matches(".photo")) pickPictures(side, true);
+    if(button.matches(".expand")) expandPage(side);
+  });
 });
-function pickPictures() {
+function pickPictures(side = visibleSide(), explicit = false) {
   const input = $("pics");
+  const spread = currentSpread();
   input.value = "";
-  input.onchange = () => { const files = [...(input.files || [])].filter((f) => f.type.startsWith("image/")); if (files.length) addPictures(files); };
+  input.onchange = () => {
+    const files = [...input.files].filter(file => file.type.startsWith("image/"));
+    if (files.length) addPictures(files,side,spread,explicit);
+  };
   input.click();
 }
 // The add animation, over everything else. One at a time; a second win waits its turn.
@@ -231,6 +297,7 @@ async function showAdd(w, quick) {
       book.pan = panAim = pageOf(w);
       bookEl.classList.remove("hover");
       await open({ ms: 800 });
+      syncNavigation();
     } else {                                          // already open: one real turn to that page, if it is elsewhere
       setWins(app.wins, app.store, { jump: false });
       await Promise.all([flipTo(spreadOf(w)), panTo(pageOf(w), 620)]);
@@ -246,11 +313,16 @@ async function showAdd(w, quick) {
 
 // "What went well?": a slip of paper in the page (there are no extra windows).
 const wEl = $("write"), wField = $("wField"), wPic = $("wPic");
-let wBlob = null;
-function writeWin() {
+let wBlob = null, writingSide, writingDay, writeTrigger;
+function writeWin(side = visibleSide()) {
   if (ui.modal || book.state === "moving" || !wEl.hidden) return;
   closeLook();
   ui.modal++;
+  writeTrigger = document.activeElement;
+  writingDay = currentSpread();
+  writingSide = sideName(side);
+  $("wDate").textContent = label(writingDay) + " · " + (side ? "Right" : "Left") + " page";
+  $("hello").inert = $("desk").inert = $("dayNav").inert = $("sideNav").inert = true;
   wField.value = "";
   wEl.hidden = false;
   wField.focus();
@@ -261,7 +333,7 @@ function attach(file) {
   wPic.hidden = !file;
   if (file) wPic.src = URL.createObjectURL(file);
   else wPic.removeAttribute("src");
-  $("wAttach").textContent = file ? "remove picture" : "add a picture";
+  $("wAttach").textContent = file ? "Remove photo" : "Add photo";
 }
 $("wAttach").onclick = () => {
   if (wBlob) return attach(null);
@@ -269,27 +341,33 @@ $("wAttach").onclick = () => {
   $("attach").click();
 };
 $("attach").onchange = e => attach(e.target.files[0] || null);
+$("wCancel").onclick = () => endWrite(false);
 $("wSave").onclick = () => endWrite(true);
 async function endWrite(save) {
   if (wEl.hidden || wField.readOnly) return;
   const closeSlip = () => {
+    $("hello").inert = $("desk").inert = $("dayNav").inert = $("sideNav").inert = false;
     wEl.hidden = true;
     ui.modal--;
     attach(null);
+    writeTrigger?.focus({preventScroll:true});
   };
   const text = wField.value.trim();
   if (!save || (!text && !wBlob)) return closeSlip();
   wField.readOnly = $("wAttach").disabled = $("wSave").disabled = true;
-  const entry = wBlob ? {kind:"screenshot", text, blob:wBlob, createdAt:taken(wBlob)} : {kind:"note", text};
+  const entry = { kind:wBlob ? "screenshot" : "note", text, blob:wBlob, side:writingSide, createdAt:onDay(writingDay) };
   await keep(entry, "show", closeSlip);
   wField.readOnly = $("wAttach").disabled = $("wSave").disabled = false;
   if (!wEl.hidden) wField.focus();
+  else if (document.activeElement === document.body) {
+    $(writingSide === "right" ? "slotR" : "slotL").querySelector(".plus")?.focus({preventScroll:true});
+  }
 }
 addEventListener("keydown", e => {
-  if (e.ctrlKey && e.altKey && e.code === "KeyW") { e.preventDefault(); writeWin(); }
+  if (e.ctrlKey && e.altKey && e.code === "KeyW") { e.preventDefault(); whenIdle(() => writeWin()); }
 });
 wEl.addEventListener("keydown", (e) => {
-  if (e.target === wField && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); endWrite(true); }
+  if (e.target === wField && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); endWrite(true); }
   if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); endWrite(false); }
 });
 wField.addEventListener("paste", (e) => {
@@ -304,7 +382,7 @@ addEventListener("dragover", (e) => { e.preventDefault(); point(e.clientX, e.cli
 addEventListener("drop", (e) => {
   e.preventDefault();
   if (ui.modal || (book.state === "shut" && !onBook(e.clientX, e.clientY))) return;
-  addWin(e.dataTransfer);
+  addWin(e.dataTransfer, e.target.closest?.(".page.right") ? 1 : visibleSide());
 });
 addEventListener("paste", (e) => {
   if (e.target.closest?.("input, textarea, [contenteditable]") || ui.modal) return;
@@ -351,9 +429,9 @@ initZoom({
 });
 
 initLook({
-  pickPictures, writeWin,
+  pickPictures, writeWin: () => writeWin(),
   backup(note) {
-    note("gathering your wins…");
+    note("Gathering entries…");
     manage(note, backup);
   },
   restore(note) {
@@ -407,6 +485,7 @@ await hello(openDiary);
 stamp();
 settle();
 ui.modal--;
+$("loading").hidden = true;
 if (import.meta.env.DEV) window.__lwa = {app, book, pages, writeWin, ui, turn:turnDebug};
 
 const draft = prefs.get("draft", null);

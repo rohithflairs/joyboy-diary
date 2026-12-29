@@ -8,12 +8,14 @@ export const sineInOut = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
 export const frame = () => new Promise((r) => requestAnimationFrame(r));
 // Under 700px wide the diary is laid out for a phone: one page at a time.
 export const phone = () => innerWidth < 700;
+export const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export { prefs, report } from "../storage/index.js";
 
 // Run fn(k) with k going 0 to 1 over ms, by elapsed time, so a throttled or hidden window catches up cleanly.
 export function tween(ms, fn) {
+  if (reduced()) { fn(1); return Promise.resolve(); }
   return new Promise((done) => {
     const t0 = performance.now();
     const step = () => {
