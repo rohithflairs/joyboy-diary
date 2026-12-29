@@ -1,0 +1,49 @@
+# Little Wins
+
+A pocket diary for notes and screenshots. React mounts the desk and slips. Plain JavaScript handles the book, page folds, and animation. Express keeps a single diary in JSON and PNG files.
+
+## Run
+
+Use Node 22.12+ or Node 24 and npm. From the repository root, run
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the Vite address printed in the terminal (port 5173). Vite proxies `/api` to Express on port 3001. Both listen on loopback. To serve the built app instead, stop the dev servers and run
+
+```sh
+npm run build
+npm start
+```
+
+Open `http://127.0.0.1:3001` on the same machine. The font and book artwork are included. No API keys or separate database are needed.
+
+## Using the diary
+
+- Name the diary and choose a cover. Click the book or press Enter while it has focus.
+- Click **+ add a win** to write or attach a picture. Ctrl+Alt+W opens the slip while the app has focus. Enter saves, Shift+Enter adds a line, and Escape cancels.
+- Drop images on the book or paste a screenshot or text. For a batch, choose **Aa → add pictures**.
+- Click a print or handwritten entry to edit its caption or date, or confirm **tear it out**. Clicking outside saves. Escape cancels.
+- Drag a page, click its bottom corner, use the arrow keys, or swipe horizontally. Click the ribbon to return to the newest spread. Below 700 px, swipe or tap the edges to see one page at a time.
+- Open **Aa** or right-click the open diary for covers, page styles, fonts, backups, restore and clear. Press Escape or click the desk to close the diary.
+
+## Files and privacy
+
+The server stores the diary in `data/` by default. Set `DIARY_DATA_DIR` to use a different directory. Keep it outside the client and use a single server per directory. Anyone with access to the app can read or change the same diary. There are no user accounts. Keep the service private.
+
+- `settings.json` stores appearance, welcome state, example ID, and the draft of an entry being edited.
+- `wins/YYYY-MM/` holds one JSON file per win and its optional PNG. Names use UTC timestamps. Editing a date changes the display order while keeping the original path.
+- `trash/` receives removed files, including entries removed by clear all.
+
+The **back up** download includes wins and pictures in Little Wins version 1 format. Restore merges them and skips exact duplicates. For a full copy including settings, custom font, and trash, stop the server and copy the entire data directory. Git ignores these files. Back up before leaving a temporary cloud workspace.
+
+## Verification
+
+```sh
+npm test
+npm run test:e2e
+```
+
+The API tests and browser tests each use isolated temporary data. The browser suite builds the client and uses Chromium. If there is no system Chromium at `/usr/bin/chromium`, run `npx playwright install chromium` first.

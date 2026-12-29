@@ -1,0 +1,67 @@
+#notice {
+  position: fixed;
+  z-index: 60;
+  bottom: 16px;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: 85vw;
+  padding: 10px 16px;
+  color: #fff8e7;
+  background: #742923;
+  border-radius: 4px;
+  box-shadow: 0 3px 14px #0004;
+  font: 15px/1.4 system-ui;
+  overflow-wrap: anywhere;
+}
+#notice[hidden] {
+  display: none;
+}
+#notice button,
+#wActions button {
+  background: none;
+  font: inherit;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+#notice button {
+  font-size: 22px;
+}
+#wActions {
+  display: flex;
+  justify-content: space-between;
+  font-size: 19px;
+  color: #9c2f28;
+}
+#wActions button {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+#wSave {
+  color: #1d2440;
+}
+#wCard {
+  max-height: 78dvh;
+  overflow: auto;
+}
+#flat > #look {
+  max-height: calc(var(--u) * 42);
+  overflow: auto;
+  touch-action: pan-y;
+}
+body.is-open #hint:not(:empty) {
+  visibility: visible;
+  position: fixed;
+  inset: auto 0 1vh !important;
+  width: 100% !important;
+  z-index: 32;
+  pointer-events: none;
+}
+#book:focus-visible {
+  outline: 1px dashed #f4ecd8;
+}
