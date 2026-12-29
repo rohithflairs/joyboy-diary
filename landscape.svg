@@ -1,0 +1,29 @@
+<svg viewBox="0 0 420 108" xmlns="http://www.w3.org/2000/svg" fill="none">
+ <defs>
+  <g id="fir" fill="currentColor">
+   <path d="M0 0 -3 -1 -2 -14 -17 -11 -10 -18 -22 -14 -15 -21 -24 -19 -14 -29 -20 -27 -12 -34 -18 -33 -9 -42 -14 -40 -8 -49 -13 -48 -6 -56 -10 -55 -5 -63 -8 -62 -3 -71 -4 -70 0 -84 6 -67 3 -69 10 -58 6 -59 12 -50 6 -52 16 -40 11 -41 19 -33 14 -34 22 -25 14 -28 26 -17 18 -20 23 -14 12 -17 16 -13 2 -15 2 0Z"/>
+  </g>
+  <clipPath id="edge"><path d="M0 0H420V100L315 98 212 101 30 99 0 100Z"/></clipPath>
+  <pattern id="ink" width="5" height="4" patternUnits="userSpaceOnUse"><path d="M0 1H5" stroke="#fcf0d9" stroke-opacity=".32" stroke-width=".6"/></pattern>
+ </defs>
+ <g clip-path="url(#edge)">
+  <circle cx="258" cy="46" r="31" fill="#bd5537"/>
+  <path d="M0 74 37 51 54 55 120 24 148 38 164 34 204 52 231 46 269 59 300 49 363 29 420 51V110H0Z" fill="#adb0a5"/>
+  <path d="m71 49 49-25 23 12-19-4 11 10-25-9 4 5zM287 54l76-25 21 9-21-3-16 9 3-6z" fill="#f8f1e3"/>
+  <path d="M0 43 40 49 73 61 91 59 143 73 201 65 228 70 283 58 334 61 375 50 420 53V108H0Z" fill="#637980"/>
+  <path d="M0 68Q48 58 107 86L145 78Q185 73 221 80L264 78Q303 62 335 70L420 52V110H0Z" fill="#344f5d"/>
+  <path d="M100 81Q193 75 298 81L243 86 277 89 196 105 120 110 182 95 152 90 207 86Z" fill="#e7d8bc"/>
+  <path d="m171 81 58 1-34 2m-13 5 58-1-32 3" fill="#c58057"/>
+  <g color="#243c47">
+   <use href="#fir" transform="translate(36 90) scale(.9)"/><use href="#fir" transform="translate(7 100) scale(.72)"/>
+   <use href="#fir" transform="translate(64 91) scale(.61)"/><use href="#fir" transform="translate(83 99) scale(.47)"/>
+   <use href="#fir" transform="translate(105 100) scale(.3)"/><use href="#fir" transform="translate(117 98) scale(.22)"/>
+   <use href="#fir" transform="translate(398 87) scale(.96)"/><use href="#fir" transform="translate(374 87) scale(.67)"/>
+   <use href="#fir" transform="translate(343 90) scale(.49)"/><use href="#fir" transform="translate(327 87) scale(.33)"/>
+   <use href="#fir" transform="translate(359 90) scale(.41)"/><use href="#fir" transform="translate(315 89) scale(.29)"/>
+   <path d="M0 73Q40 68 81 85L168 101H0ZM420 67Q360 69 306 87L218 101H420Z" fill="currentColor"/>
+  </g>
+  <path d="M173 14q5 0 8 4 3-5 10-6M192 25q5-1 8 3 2-4 7-5m106-7q5-1 7 3 2-4 6-4" stroke="#223d49" stroke-width="1.5"/>
+  <path fill="url(#ink)" d="M0 0h420v103H0z"/>
+ </g>
+</svg>
