@@ -30,7 +30,7 @@ Baseline c421e8a. Keep the existing diary at its original storage location. Give
 - [x] Build isolated book storage, management, backup and diary transitions.
 - [x] Build the walnut shelf, leather books, room, hanging lamp and camera.
 - [x] Verify responsive layouts, persistence, controls, performance and fallback.
-- [ ] Publish main and the static GitHub Pages build, then verify the deployment.
+- [x] Publish main and the static GitHub Pages build, then verify the deployment.
 
 Installed the Three.js collection (18 skills), verified Playwright, Chrome DevTools, shadcn and MCP for Blender. Blender 4.3.2 answered a scene query on a temporary virtual display. Context7 lists tools but its upstream service remains unreachable. The test machine uses Chromium SwiftShader.
 
@@ -49,3 +49,11 @@ The library now uses a custom walnut cabinet, dynamically engraved covers, a Ble
 - Inspected Chromium captures at 375, 768, 1440 and 1920 pixels. Checked normal motion and reduced motion, a forced high graphics path, phone layouts and the no-WebGL path. Automated axe checks of the shelf, new book and book list reported no violations for the selected WCAG A/AA rules. This is partial accessibility coverage.
 - With two books, the software renderer recorded 85 draw calls and about 36k triangles on portrait screens or 64k on desktop. Initial local shelf resources transferred about 2.65 MB. Vite reports a large lazy 3D chunk (about 341 kB gzip). Three.js reports a deprecated Clock in a dependency. Hardware frame rate and physical touch devices remain unverified.
 - Impeccable, UI UX Pro Max, Web Design Guidelines, React Best Practices and the Three.js collection are available in this workspace. Start a new Codex session if newly installed skills or MCP servers are missing. Blender needs to be running with its add-on for live scene access. Context7 initializes but the cloud network blocks the upstream request. None of these tools are runtime dependencies of the published site.
+
+### Published release
+
+All planned library phases are complete. The source release is [b99f8ef](https://github.com/rohithflairs/joyboy-diary/commit/b99f8ef) on main. The [live library](https://rohithflairs.github.io/joyboy-diary/) uses gh-pages commit 4298686. GitHub [confirmed deployment](https://github.com/rohithflairs/joyboy-diary/actions/runs/53279707734) and all 155 files in the remote release tree match the tested static build.
+
+The final run passed 8 API and unit tests, 11 Playwright tests, both production builds and both visual scripts. The 63 screenshots use temporary fixtures. No diary data was published. The cloud network rejected the direct github.io connection with a proxy 403, so verification used GitHub deployment status, a matching release tree and local browser checks at the Pages subpath.
+
+**On Continue**, read this file and check the branch heads before changing anything. The current release is deployed. If network and hardware access have changed, the remaining verification opportunities are a direct live-site smoke test and frame pacing on a hardware GPU and physical phone. Preserve the existing storage locations and use temporary fixtures.
