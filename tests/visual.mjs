@@ -42,7 +42,7 @@ for (const [width, height] of [
     await page.screenshot({ path: "qa-results/visual/" + width + "-" + name + ".png" });
   };
   try {
-    await page.goto(server.url);
+    await page.goto(server.url+"/?desk");
     await page.waitForSelector("#hCovers button");
     await shot("welcome");
     console.log(

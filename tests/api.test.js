@@ -94,3 +94,23 @@ test("reject invalid types, dates, uploads, untrusted paths and cross-origin wri
     403,
   );
 });
+
+test("a volume has its own entries, images and settings without moving legacy files", async () => {
+  const id = "5bb943dc-52bc-499f-a0a1-ad577ecafa06";
+  const path = "books/" + id + "/";
+  await api("settings", json("PUT", { name: "First" }));
+  const picture = await (await api("wins", { method: "POST", body: shot() })).json();
+  const legacy = await (await api("wins")).json();
+  await api(path + "settings", json("PUT", { name: "Second", bookmark: "sage", lettering: "modern" }));
+  await api(path + "wins", json("POST", { kind: "note", text: "Only in second", side: "right" }));
+  assert.equal((await (await api(path + "wins")).json())[0].text, "Only in second");
+  assert.equal((await api(path + "wins/" + picture.id + "/image")).status, 404);
+  assert.equal((await api(path + "wins/" + picture.id, { method: "DELETE" })).status, 404);
+  assert.deepEqual(await (await api("wins")).json(), legacy);
+  assert.equal((await (await api("settings")).json()).name, "First");
+  assert.equal((await api("settings", json("PUT", { shelf: ["original", id] }))).status, 200);
+  for (const shelf of [[".."], ["original", "original"], [null]])
+    assert.equal((await api("settings", json("PUT", { shelf }))).status, 400);
+  assert.equal((await api("books/..%2Fprivate/wins")).status, 400);
+  assert.equal((await api("books/original/wins")).status, 400);
+});

@@ -1,0 +1,590 @@
+.library {
+  --brass: #e9bf7d;
+  --light: #fff1d9;
+  --edge: #ffe0a82b;
+  position: fixed;
+  inset: 0;
+  background: #0e0b09;
+  color: var(--light);
+  font: 500 15px var(--ui);
+  isolation: isolate;
+}
+.room,
+.interface,
+.roomShade,
+.openVolume,
+.wait,
+.flatShelf {
+  position: absolute;
+  inset: 0;
+}
+.room {
+  outline: none;
+  touch-action: none;
+}
+.room canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.roomShade {
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 44%, transparent 31%, #08050439 58%, #050304c9 99%),
+    linear-gradient(#08050247, transparent 18% 77%, #08040392);
+  transition: opacity 0.45s;
+}
+.interface {
+  pointer-events: none;
+  transition: opacity 0.3s;
+  z-index: 2;
+}
+.interface button,
+.interface .controls,
+.interface .shelfError {
+  pointer-events: auto;
+}
+.interface[inert] {
+  visibility: hidden;
+}
+.mast,
+.tools {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  left: clamp(24px, 4vw, 80px);
+  right: clamp(24px, 4vw, 80px);
+}
+.mast {
+  top: clamp(25px, 4.2vh, 60px);
+}
+.mast h1,
+.libraryDialog h2 {
+  font: 470 35px/1.1 var(--display);
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.mast h1,
+.mast nav,
+.tools > div,
+.hints span,
+.libraryDialog header,
+.libraryDialog footer,
+.options,
+.bookRow,
+.rowTools,
+.bays {
+  display: flex;
+  align-items: center;
+}
+.mast h1 {
+  gap: 14px;
+  text-shadow: 0 2px 8px #000;
+}
+.mast h1 svg {
+  color: var(--brass);
+}
+.mast nav {
+  gap: 20px;
+}
+.library button {
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+.library button:focus-visible,
+.library input:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+.library .myBooks,
+.library .primary {
+  font: 600 15px var(--ui);
+  min-height: 46px;
+  gap: 10px;
+  padding: 0 18px;
+  border-radius: 25px;
+}
+.library .primary {
+  background: #f1d5a6;
+  color: #27180d;
+  padding: 0 22px;
+  box-shadow: 0 3px 16px #07030247;
+  white-space: nowrap;
+}
+.library .primary:not(:disabled):hover {
+  background: #ffeac7;
+  transform: translateY(-1px);
+}
+.library .myBooks:hover,
+.library .tool:not(:disabled):hover,
+.library .bookLink:hover {
+  background: #fff0c712;
+}
+.tools {
+  bottom: max(30px, env(safe-area-inset-bottom));
+  height: 52px;
+}
+.hints {
+  gap: 24px;
+  color: #d1bfa9;
+  font-size: 13px;
+  font-weight: 450;
+  text-shadow: 0 2px 5px #000;
+}
+.hints span {
+  gap: 9px;
+}
+.library .controls,
+.library .extras,
+.bays,
+.toast,
+.emptyShelf,
+.shelfError {
+  border: 1px solid var(--edge);
+  background: #17130fdf;
+  box-shadow: 0 3px 20px #0003;
+  backdrop-filter: blur(10px);
+  border-radius: 32px;
+}
+.controls,
+.bays {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.controls,
+.extras {
+  padding: 4px;
+}
+.controls output {
+  text-align: center;
+  min-width: 52px;
+}
+.controls i {
+  height: 20px;
+  width: 1px;
+  background: var(--edge);
+  margin: 0 5px;
+}
+.library .tool {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex: none;
+}
+.extras [aria-pressed="true"] {
+  color: #ffcd77;
+}
+.bays {
+  bottom: 102px;
+  gap: 8px;
+}
+.emptyShelf {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  translate: -50% -50%;
+  padding: 14px 22px;
+}
+.openVolume {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.reading .openVolume {
+  opacity: 1;
+  pointer-events: auto;
+}
+.wait,
+.flatShelf,
+.previewBook {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+}
+.wait {
+  background: #100c0a;
+  color: var(--brass);
+  z-index: 1;
+}
+.wait svg {
+  animation: appear 0.65s alternate infinite;
+}
+.toast,
+.interface .shelfError {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  text-align: center;
+  padding: 14px 22px;
+  bottom: 112px;
+  max-width: 85vw;
+  width: max-content;
+}
+.libraryDialog {
+  --brass: #ffcf8a;
+  width: min(566px, 92vw);
+  max-height: 90dvh;
+  border: 1px solid #efd4a938;
+  background: #241c16;
+  color: #f5e8d2;
+  padding: 0;
+  border-radius: 20px;
+  box-shadow: 0 16px 72px #000a;
+  font: 450 15px/1.55 var(--ui);
+  overflow: auto;
+  color-scheme: dark;
+  scrollbar-width: thin;
+}
+.libraryDialog::backdrop {
+  backdrop-filter: blur(9px);
+  background: #090602b3;
+}
+.libraryDialog[open] {
+  animation: appear 0.25s;
+}
+.libraryDialog section {
+  padding: 28px;
+}
+.libraryDialog header,
+.libraryDialog footer,
+.bookRow {
+  justify-content: space-between;
+  gap: 12px;
+}
+.libraryDialog header {
+  margin-bottom: 22px;
+}
+.libraryDialog footer {
+  border-top: 1px solid var(--edge);
+  padding-top: 20px;
+  margin-top: 24px;
+}
+.libraryDialog footer .primary {
+  margin-left: auto;
+}
+.libraryDialog h2 {
+  font-size: 31px;
+}
+.libraryDialog p,
+.libraryDialog small {
+  color: #d7c7b4;
+  overflow-wrap: anywhere;
+}
+.libraryDialog small {
+  max-width: 285px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.libraryDialog .bookRow {
+  padding: 9px 0;
+  border-top: 1px solid var(--edge);
+  gap: 3px;
+}
+.bookLink {
+  justify-content: start;
+  text-align: left;
+  min-width: 0;
+  padding: 7px 12px 7px 4px;
+  border-radius: 7px;
+  gap: 18px;
+  font: 450 21px/1.25 var(--display);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.miniBook {
+  display: block;
+  width: 44px;
+  flex: none;
+  box-shadow: -3px 6px 9px #0006;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.miniBook canvas {
+  display: block;
+  width: 100%;
+}
+.editLayout {
+  display: grid;
+  grid-template-columns: 0.9fr 1.25fr;
+  gap: 30px;
+}
+.previewBook {
+  background: radial-gradient(ellipse at top, #62432d, #18110d);
+  border-radius: 11px;
+  perspective: 700px;
+  min-height: 240px;
+}
+.previewBook .miniBook {
+  width: 70%;
+  transform: rotateY(18deg) rotateZ(-5deg);
+  box-shadow:
+    -8px 6px #21150e,
+    -9px 10px 24px #000a;
+}
+.editorFields input {
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+  margin-top: 6px;
+  background: #17120e;
+  color: #fff1d9;
+  font-size: 16px;
+  border: 1px solid #ffe1b947;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.editorFields label,
+.editorFields legend {
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0;
+}
+.editorFields fieldset {
+  padding: 0;
+  border: none;
+  margin: 16px 0 0;
+  min-width: 0;
+}
+.options {
+  gap: 14px;
+  margin: 8px 0 0 3px;
+}
+.chip {
+  height: 31px;
+  width: 31px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffe7c155;
+  color: white;
+}
+.chip[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 3px #241c16,
+    0 0 0 4.5px var(--brass);
+}
+.optionText {
+  font-size: 14px;
+  color: #d6c1aa;
+  min-height: 30px;
+}
+.optionText:first-child {
+  font-family: var(--display);
+  font-size: 16px;
+}
+.optionText:nth-child(2) {
+  font: 19px Mansalva;
+}
+.optionText[aria-pressed="true"] {
+  color: #fff0c0;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.library .dangerText {
+  color: #ffab99;
+}
+.library .primary.delete {
+  background: #ffb09b;
+}
+.library .backupLink,
+.library .shelfError button {
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.libraryDialog [role="status"],
+.libraryDialog .shelfError {
+  padding: 10px 15px;
+  background: #120e0b7a;
+  margin: 16px 0 0;
+}
+.guide h3 {
+  margin: 20px 0 0;
+  color: var(--brass);
+  font: 500 20px var(--display);
+}
+.guide p {
+  margin: 6px 0 0;
+}
+.flatShelf {
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 30%, #51321e, #100c0a 82%);
+  padding: 100px 24px;
+}
+.flatShelf > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px;
+  max-height: 85%;
+  overflow: auto;
+  padding: 14px;
+}
+.flatShelf button {
+  flex-direction: column;
+  max-width: 130px;
+  overflow-wrap: anywhere;
+  gap: 12px;
+}
+.flatShelf .miniBook {
+  width: 112px;
+}
+@media (max-width: 930px) {
+  .library .hints {
+    visibility: hidden;
+    width: 0;
+  }
+  .mast nav {
+    gap: 8px;
+  }
+}
+@media (max-width: 620px) {
+  .mast,
+  .tools {
+    left: 16px;
+    right: 16px;
+  }
+  .mast {
+    top: max(20px, env(safe-area-inset-top));
+  }
+  .mast h1 {
+    font-size: 25px;
+    gap: 8px;
+  }
+  .mast h1 svg {
+    width: 29px;
+  }
+  .library .myBooks,
+  .library .primary {
+    font-size: 13px;
+    padding: 0 14px;
+    gap: 5px;
+    min-height: 42px;
+  }
+  .library .myBooks {
+    font-size: 0;
+    width: 40px;
+    padding: 0;
+    gap: 0;
+  }
+  .myBooks svg {
+    width: 23px;
+    height: 23px;
+  }
+  .library .tool {
+    height: 38px;
+    width: 38px;
+  }
+  .tools {
+    bottom: max(17px, env(safe-area-inset-bottom));
+  }
+  .controls {
+    position: static;
+    translate: none;
+  }
+  .library .hints {
+    display: none;
+  }
+  .libraryDialog section {
+    padding: 20px;
+  }
+  .libraryDialog h2 {
+    font-size: 26px;
+  }
+  .libraryDialog header {
+    margin-bottom: 12px;
+  }
+  .libraryDialog footer {
+    margin-top: 18px;
+  }
+  .bookRow {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .bookLink {
+    font-size: 18px;
+    gap: 11px;
+  }
+  .bookLink .miniBook {
+    width: 33px;
+  }
+  .rowTools .tool {
+    width: 32px;
+  }
+  .rowTools svg {
+    width: 17px;
+  }
+  .editLayout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .previewBook {
+    min-height: 132px;
+  }
+  .previewBook .miniBook {
+    width: 68px;
+  }
+  .editorFields fieldset {
+    margin-top: 12px;
+  }
+  .libraryDialog small {
+    font-size: 12px;
+  }
+}
+.wait progress {
+  width: 145px;
+  height: 4px;
+  accent-color: var(--brass);
+}
+.opening {
+  position: absolute;
+  bottom: 8%;
+  width: 100%;
+  text-align: center;
+  color: var(--light);
+  animation: appear 0.3s 1.5s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening {
+    visibility: hidden;
+  }
+}
+@media (max-height: 540px) {
+  .mast {
+    top: 10px;
+  }
+  .mast h1 {
+    font-size: 24px;
+  }
+  .mast nav {
+    gap: 0;
+  }
+  .mast .myBooks,
+  .mast .primary {
+    min-height: 38px;
+    font-size: 13px;
+    padding: 0 12px;
+  }
+  .tools {
+    bottom: 6px;
+  }
+  .tools .controls,
+  .tools .extras {
+    padding: 1px;
+  }
+  .tools .tool {
+    height: 34px;
+    width: 34px;
+  }
+}

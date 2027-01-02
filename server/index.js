@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { validVolume, original } from "../client/src/storage/volumes.js";
 import express from "express";
 import multer from "multer";
 import { fileURLToPath } from "node:url";
@@ -29,23 +31,46 @@ export function createApp(root) {
     },
     express.json({ limit: "3mb" }),
   );
-  app.get("/api/wins", async (req, res) => res.json(await store.list()));
-  app.post("/api/wins", upload.single("image"), async (req, res) => {
+  const routes = express.Router();
+  const books = new Map();
+  app.use(
+    "/api/books/:book",
+    (req, res, next) => {
+      const id = req.params.book;
+      if (!validVolume(id) || id === original) return next(problem(400, "Invalid book ID."));
+      if (!books.has(id)) books.set(id, createStore(join(root, "books", id)));
+      req.diary = books.get(id);
+      next();
+    },
+    routes,
+  );
+  app.use(
+    "/api",
+    (req, res, next) => {
+      req.diary = store;
+      next();
+    },
+    routes,
+  );
+  routes.get("/wins", async (req, res) => res.json(await req.diary.list()));
+  routes.post("/wins", upload.single("image"), async (req, res) => {
     // FormData uses CRLF on the wire. Match textarea and IndexedDB line breaks.
     if (req.is("multipart/form-data") && typeof req.body?.text === "string") {
       req.body.text = req.body.text.replaceAll("\r\n", "\n");
     }
-    const win = await store.add(req.body ?? {}, req.file?.buffer);
+    const win = await req.diary.add(req.body ?? {}, req.file?.buffer);
     res.status(win ? 201 : 200).json(win);
   });
-  app.patch("/api/wins/:id", async (req, res) => res.json(await store.update(req.params.id, req.body)));
-  app.delete("/api/wins/:id", async (req, res) => {
-    await store.remove(req.params.id);
+  routes.patch("/wins/:id", async (req, res) => res.json(await req.diary.update(req.params.id, req.body)));
+  routes.delete("/wins/:id", async (req, res) => {
+    await req.diary.remove(req.params.id);
     res.sendStatus(204);
   });
-  app.get("/api/wins/:id/image", async (req, res) => res.type("png").send(await store.image(req.params.id)));
-  app.get("/api/settings", async (req, res) => res.json(await store.settings()));
-  app.put("/api/settings", async (req, res) => res.json(await store.settings(req.body ?? null)));
+  routes.get("/wins/:id/image", async (req, res) =>
+    res.type("png").send(await req.diary.image(req.params.id)),
+  );
+  routes.get("/settings", async (req, res) => res.json(await req.diary.settings()));
+  routes.put("/settings", async (req, res) => res.json(await req.diary.settings(req.body ?? null)));
   app.use("/api", (req, res) => res.status(404).json({ error: "Unknown diary route." }));
   app.use(express.static(fileURLToPath(new URL("../client/dist", import.meta.url))));
   app.use((error, req, res, next) => {

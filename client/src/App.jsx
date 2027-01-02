@@ -4,7 +4,7 @@ import Desk from "./components/Desk";
 import Zoom from "./components/Zoom";
 import WriteSlip from "./components/WriteSlip";
 import Hello from "./components/Hello";
-import { prefs, report } from "./storage/index";
+import { prefs, report, embedded } from "./storage/index";
 
 let boot;
 
@@ -14,9 +14,10 @@ export default memo(function App() {
     boot ??= prefs
       .load()
       .then(() => import("./engine/app.js"))
-      .catch((error) =>
-        report("Could not open your diary. " + error.message + " Fix the problem and reload."),
-      );
+      .catch((error) => {
+        report("Could not open your diary. " + error.message + " Fix the problem and reload.");
+        if (embedded) parent.postMessage("joyboy:error", location.origin);
+      });
   }, []);
 
   return (

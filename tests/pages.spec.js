@@ -11,7 +11,7 @@ test("Pages works at the repo path without a backend and isolates browser profil
   site.use("/joyboy-diary", express.static("client/pages-dist"));
   const server = site.listen(0, "127.0.0.1");
   await once(server, "listening");
-  const url = "http://127.0.0.1:" + server.address().port + "/joyboy-diary/";
+  const url = "http://127.0.0.1:" + server.address().port + "/joyboy-diary/?desk";
   const failures = [];
   page.on("response", (response) => {
     if (!response.ok() && response.status() !== 304) failures.push(response.url());

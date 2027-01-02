@@ -1,3 +1,4 @@
+import { validShelf, bookmarks, lettering } from "../client/src/storage/volumes.js";
 import { mkdir, readFile, readdir, rename, rm, writeFile, lstat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -20,6 +21,9 @@ function validDate(value) {
 }
 
 const settingsRules = {
+  shelf: validShelf,
+  bookmark: v => bookmarks.includes(v),
+  lettering: v => lettering.includes(v),
   name: (v) => string(v, 28),
   cover: (v) => ["black", "navy", "red", "green", "tan"].includes(v),
   rule: (v) => ["dots", "lines", "grid", "plain"].includes(v),

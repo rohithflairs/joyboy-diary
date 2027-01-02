@@ -13,19 +13,25 @@
     "test": "node --test tests/*.test.js",
     "test:e2e": "npm run build && npm run build:pages && playwright test",
     "build:pages": "vite build --mode pages --base ./ --outDir pages-dist",
-    "qa:visual": "npm run build && node tests/visual.mjs"
+    "qa:visual": "npm run build && node tests/visual.mjs && node tests/library-visual.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.1",
     "@fontsource-variable/fraunces": "^6.0.2",
     "@fontsource/mansalva": "^6.0.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.4",
     "express": "^5.3.0",
+    "gsap": "^3.15.1",
     "idb": "^8.0.4",
     "lucide": "^1.96.0",
     "multer": "^2.5.0",
     "pngjs": "^7.0.0",
+    "postprocessing": "^6.39.7",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

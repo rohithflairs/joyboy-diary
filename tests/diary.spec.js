@@ -7,7 +7,7 @@ let server;
 test.beforeEach(async ({ page }) => {
   server = await diary();
 
-  await page.goto(server.url);
+  await page.goto(server.url+"/?desk");
   await expect(page.locator("#hCovers button")).toHaveCount(5);
 });
 test.afterEach(async ({ page }) => {

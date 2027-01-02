@@ -974,3 +974,4 @@ textarea:focus-visible,
     height: 40px;
   }
 }
+#tailOpen,#ribR,#back::after,#tRibG {filter:var(--ribbon-tone,none)}

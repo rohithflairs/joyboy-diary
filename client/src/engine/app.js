@@ -1,7 +1,7 @@
 // Joyboy Artifact. One page, one window: shut book, open diary and everything between are states of it.
 import { $, clamp, lerp, easeInOutCubic, tween, prefs, wait, ui, phone, report } from "./util.js";
 import { book, loadArt, draw, geometry, open, close, onBook, flash, stamp } from "./book.js";
-import { store, isPages } from "../storage/index.js";
+import { store, isPages, embedded } from "../storage/index.js";
 import { backup, restore } from "../storage/backup.js";
 import { pages, setWins, placePages, show, latest, spreadCount, pageOf, sideName, renderReader, syncNavigation } from "./pages.js";
 import { whenIdle, settled, flip, flipTo, turning, onStep, debug as turnDebug } from "./turn.js";
@@ -90,7 +90,7 @@ async function openDiary() {
   syncNavigation();
   const hovered = bookEl.classList.contains("hover");
   bookEl.classList.remove("hover");
-  await open({ hovered });
+  await open({ hovered, ms: embedded ? 680 : 1000 });
   syncNavigation();
   $("closeDiary").focus({preventScroll:true});
 }
@@ -98,7 +98,9 @@ async function closeDiary() {
   if (book.state !== "open" || ui.modal) return;
   closeLook();
   await settled();                                    // a page in the air lands first
-  if (!(await close())) return;
+  if (embedded && !(await prefs.settled())) return;
+  if (!(await close({ ms: embedded ? 540 : 850 }))) return;
+  if (embedded) window.parent.postMessage("joyboy:closed", location.origin);
   settle();
   bookEl.focus({preventScroll:true});
 }
@@ -481,13 +483,35 @@ if (!app.wins.length && !prefs.get("example", null)) {
   if (w) prefs.set("example", w.id);
   await loadWins();
 }
-await hello(openDiary);
+if (!embedded) await hello(openDiary);
+else {
+  const filters = {
+    claret: "none",
+    honey: "hue-rotate(42deg) saturate(1.5) brightness(1.7)",
+    sage: "hue-rotate(132deg) brightness(1.4)",
+    blue: "hue-rotate(220deg) brightness(1.45)",
+  };
+  document.documentElement.style.setProperty("--ribbon-tone", filters[prefs.get("bookmark", "claret")] ?? "none");
+  $("closeDiary").setAttribute("aria-label", "Return to library");
+  $("closeDiary").title = "Return to library";
+}
 stamp();
 settle();
 ui.modal--;
 $("loading").hidden = true;
 if (import.meta.env.DEV) window.__lwa = {app, book, pages, writeWin, ui, turn:turnDebug};
 
+if (embedded) {
+  await new Promise((resolve) => {
+    function start(e) {
+      if (e.source !== parent || e.origin !== location.origin || e.data !== "joyboy:open") return;
+      removeEventListener("message", start);
+      resolve();
+    }
+    addEventListener("message", start);
+    parent.postMessage("joyboy:ready", location.origin);
+  });
+}
 const draft = prefs.get("draft", null);
 const win = draft && app.wins.find(w => w.id === draft.id);
 if (win) {
@@ -495,4 +519,4 @@ if (win) {
   show(spreadOf(win));
   await panTo(pageOf(win));
   openZoom(win.id, draft.text);
-}
+} else if (embedded) await openDiary();

@@ -8,22 +8,22 @@ const dataUrl = (blob) =>
     reader.readAsDataURL(blob);
   });
 
-async function picture(win) {
-  const blob = await store.blob(win);
+async function picture(win, source = store) {
+  const blob = await source.blob(win);
   return blob ? dataUrl(blob) : null;
 }
 
-export async function backup() {
-  const wins = await store.list();
+export async function backup(source = store, title = "joyboy") {
+  const wins = await source.list();
   if (!wins.length) return "No entries to back up yet";
   const out = { app: "little-wins-artifact", version: 1, exported: new Date().toISOString(), wins: [] };
   for (const win of wins) {
     const { createdAt, kind, text } = win;
-    out.wins.push({ createdAt, kind, text, side: win.side, image: await picture(win) });
+    out.wins.push({ createdAt, kind, text, side: win.side, image: await picture(win, source) });
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: "application/json" }));
-  a.download = "joyboy-backup-" + out.exported.slice(0, 10) + ".json";
+  a.download = title.replace(/[^a-z0-9 -]/gi, "_") + "-backup-" + out.exported.slice(0, 10) + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   return "backup download started";
